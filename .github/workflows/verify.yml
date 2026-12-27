@@ -1,0 +1,76 @@
+name: Verify plugins
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}
+      - name: カタログとプラグインを検証
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -n "$BASE_SHA" ]; then
+            python3 tools/marketplace.py check --base "$BASE_SHA"
+          else
+            python3 tools/marketplace.py check
+          fi
+      - name: テストを実行
+        run: python3 -m unittest discover -s tests -v
+      - name: 配布用 ZIP を生成して検証
+        run: |
+          python3 tools/marketplace.py build
+          cd dist
+          sha256sum -c SHA256SUMS
+
+  # GHES は upload-artifact v4 以降に非対応。PR のコードもこのジョブでは扱わない。
+  artifacts:
+    needs: verify
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      (github.server_url == 'https://github.com' || endsWith(github.server_url, '.ghe.com'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 検証済みのコミットから配布ファイルを作成
+        id: package
+        shell: bash
+        run: |
+          python3 tools/marketplace.py build
+          cd dist
+          sha256sum -c SHA256SUMS
+          files=(*.zip)
+          if (( ${#files[@]} == 1 )); then
+            echo 'archive=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'archive=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: 単体 ZIP はそのまま、複数の ZIP はまとめて保存
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: plugins
+          path: dist/*.zip
+          archive: ${{ steps.package.outputs.archive }}
+          if-no-files-found: error
+      - name: チェックサムを保存
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/SHA256SUMS
+          archive: false
+          if-no-files-found: error

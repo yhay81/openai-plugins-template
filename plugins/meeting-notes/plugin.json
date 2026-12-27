@@ -1,0 +1,24 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "meeting-notes",
+  "version": "0.1.0",
+  "description": "会議メモから決定事項、担当者と期限を含む作業一覧、未決事項を整理します。",
+  "author": {
+    "name": "Team Tools"
+  },
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "会議メモの整理",
+        "shortDescription": "決まったこと、次の作業、未決事項をひと目で確認",
+        "longDescription": "会議メモを貼り付けると、決定事項と未決事項を分け、次の作業を担当者と期限の表にまとめます。担当者や期限が書かれていない箇所は「未定」と表示します。外部サービスへの接続は不要です。",
+        "developerName": "Team Tools",
+        "category": "Productivity",
+        "capabilities": ["Read"],
+        "defaultPrompt": [
+          "この会議メモを決定事項、次の作業、未決事項に整理してください。"
+        ]
+      }
+    }
+  }
+}
