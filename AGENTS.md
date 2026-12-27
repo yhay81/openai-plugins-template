@@ -1,7 +1,7 @@
-# このリポジトリでの作業
+# Working in this repository
 
-- 使う人が迷わないように、日本語で簡潔に書く。実データ、顧客資料、鍵、トークンを例に使わない。
-- 追加は [作成手順](docs/authoring.md) に従う。依頼が下書きまでなら配布一覧に登録しない。
-- 登録済みプラグインを変更したら版を上げ、正常時と入力不足の例を確認する。新しい外部接続や操作権限はレビュー対象に明記する。
-- `python3 tools/marketplace.py check` と `python3 -m unittest discover -s tests -v` を実行する。配布前には `python3 tools/marketplace.py build` で ZIP の内容も確認する。
-- GitHub への反映と [ChatGPT の管理設定](docs/distribution.md) は別の操作として扱う。配布用ブランチの更新で日次同期が走る場合がある。
+- Write repository content, examples, CLI output and generated files in English. Answer users in their language.
+- Follow [Authoring](docs/authoring.md). Keep drafts out of the catalog until registration is requested. Use fictional data. Never include credentials, private records or customer documents.
+- Increase the version of each changed registered plugin. Test a normal request, missing input and a request that should not trigger it. Identify new connections, permissions, scripts and side effects in review.
+- Activate the environment from the [quick start](README.md#quick-start). Run `python3 tools/marketplace.py check` and `python3 -m unittest discover -s tests -v`. Check unregistered examples by name. Before distribution, run `python3 tools/marketplace.py build` and inspect the archives.
+- Treat GitHub changes, workspace settings and public publication as separate actions. A push to a synced branch can affect members on the next sync. See [Distribution](docs/distribution.md).

@@ -1,0 +1,11 @@
+interface:
+  display_name: "Look up a demo item"
+  short_description: "Find sample inventory by SKU"
+  default_prompt: "Use $lookup-item to check the stock of DEMO-001."
+
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "demo-catalog"
+      description: "Look up synthetic product records by SKU."
+      transport: "stdio"

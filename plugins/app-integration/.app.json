@@ -1,0 +1,8 @@
+{
+  "apps": {
+    "documents": {
+      "id": "asdk_app_replace_me",
+      "required": true
+    }
+  }
+}

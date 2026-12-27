@@ -1,4 +1,4 @@
-"""配布するサンプルに依存せず、テンプレート利用後も同じ検査を実行する。"""
+"""Exercise a fresh marketplace even after a team removes every sample."""
 
 import hashlib
 import json
@@ -17,8 +17,11 @@ class MarketplaceTest(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name) / "repo"
         self.tool = self.root / "tools/marketplace.py"
-        self.tool.parent.mkdir(parents=True)
-        shutil.copyfile(Path(__file__).resolve().parents[1] / "tools/marketplace.py", self.tool)
+        shutil.copytree(
+            Path(__file__).resolve().parents[1] / "tools",
+            self.tool.parent,
+            ignore=shutil.ignore_patterns("__pycache__"),
+        )
         self.catalog = self.root / ".agents/plugins/marketplace.json"
         self.catalog.parent.mkdir(parents=True)
         self.write_json(
@@ -70,16 +73,16 @@ class MarketplaceTest(unittest.TestCase):
         path.write_text(json.dumps(data), encoding="utf-8")
 
     def draft(self, name):
-        self.cli("new", name, "--description", '要約: "例" #1 を表示する')
+        self.cli("new", name, "--description", 'Display summary: "example" #1')
         return self.root / f"plugins/{name}/skills/{name}/SKILL.md"
 
     @staticmethod
     def finish(skill):
         header = skill.read_text(encoding="utf-8").split("<!-- DRAFT -->")[0]
-        skill.write_text(header + "提示された資料を要約する。\n", encoding="utf-8")
+        skill.write_text(header + "Summarize the supplied notes.\n", encoding="utf-8")
 
     def test_catalog_name_and_new_plugins(self):
-        self.cli("init", "our-team", "--display-name", "チームの道具")
+        self.cli("init", "our-team", "--display-name", "Team Utilities")
         self.assertIn("report@our-team", self.cli("check"))
         other = self.draft("minutes")
         before = self.catalog.read_bytes()
@@ -103,7 +106,7 @@ class MarketplaceTest(unittest.TestCase):
         before = self.skill.read_bytes()
         for name in ("report", "../evil", "a/b", "a--b", "bad@name", "x" * 65):
             with self.subTest(name=name):
-                self.cli("new", name, "--description", "例", fail=True)
+                self.cli("new", name, "--description", "Example", fail=True)
         self.assertEqual(self.skill.read_bytes(), before)
         self.assertFalse((self.root / "evil").exists())
         self.cli("register", "report", fail=True)
@@ -177,7 +180,7 @@ class MarketplaceTest(unittest.TestCase):
         self.git("add", ".")
         self.git("commit", "-m", "initial")
         self.cli("check", "--base", "HEAD")
-        self.skill.write_text(self.skill.read_text(encoding="utf-8") + "追記。", encoding="utf-8")
+        self.skill.write_text(self.skill.read_text(encoding="utf-8") + "Include a title.", encoding="utf-8")
         self.assertIn("version", self.cli("check", "--base", "HEAD", fail=True))
         data = json.loads(self.manifest.read_bytes())
         self.write_json(self.manifest, {**data, "version": "0.0.9"})
@@ -209,3 +212,93 @@ class MarketplaceTest(unittest.TestCase):
                 f"---\nname: report\ndescription: {desc}\n---\nWrite a report.", encoding="utf-8"
             )
             self.cli("check", fail=True)
+
+    def test_copy_is_independent_and_only_registered_plugins_ship(self):
+        before = self.manifest.read_bytes()
+        self.cli("new", "digest", "--from", "report", "--display-name", "Digest")
+        local = self.root / "plugins/digest"
+        data = json.loads((local / "plugin.json").read_bytes())
+        self.assertEqual(data["name"], "digest")
+        self.assertEqual(data["extensions"]["com.openai"]["interface"]["displayName"], "Digest")
+        self.assertEqual(data["version"], "0.1.0")
+        self.assertEqual(self.manifest.read_bytes(), before)
+        self.assertIn("local       digest", self.cli("list"))
+        self.assertIn("digest@local", self.cli("check", "digest"))
+        self.assertIn("digest@local", self.cli("check", "--all"))
+        self.cli("new", "danger", "--from", "../report", fail=True)
+        self.cli("build")
+        self.assertEqual([p.name for p in self.dist.glob("*.zip")], ["report-0.1.0.zip"])
+
+    def test_preflight_and_registration_reject_placeholders(self):
+        app = self.folder / ".app.json"
+        self.write_json(app, {"apps": {"documents": {"id": "asdk_app_replace_me", "required": True}}})
+        manifest = json.loads(self.manifest.read_bytes())
+        manifest["extensions"]["com.openai"]["apps"] = "./.app.json"
+        self.write_json(self.manifest, manifest)
+        self.assertIn("replace", self.cli("build", fail=True))
+        app.unlink()
+        del manifest["extensions"]["com.openai"]["apps"]
+        self.write_json(self.manifest, manifest)
+        mcp = self.folder / "mcp.json"
+        self.write_json(
+            mcp,
+            {
+                "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+                "mcpServers": {"example": {"type": "streamable-http", "url": "https://demo.example.com/mcp"}},
+            },
+        )
+        self.assertIn("example URL", self.cli("check", fail=True))
+        mcp.unlink()
+        self.assertIn("logo", self.cli("check", "--public", fail=True))
+        self.assertFalse(self.dist.exists())
+
+    def test_new_generates_english_and_handles_complex_yaml(self):
+        skill = self.draft("example")
+        self.assertIn("Describe the required input", skill.read_text(encoding="utf-8"))
+        self.assertIn("DRAFT", self.cli("check", "--all", fail=True))
+        self.assertIn("report@team", self.cli("check"))
+        self.finish(skill)
+        self.cli("check", "example")
+        self.cli("new", "blank", fail=True)
+        self.assertFalse((self.root / "plugins/blank").exists())
+
+    def test_catalog_rejects_duplicate_json_keys(self):
+        self.catalog.write_text('{"name":"first","name":"second","plugins":[]}', encoding="utf-8")
+        self.assertIn("duplicate", self.cli("check", fail=True).lower())
+
+    def test_public_listing_rejects_example_urls(self):
+        data = json.loads(self.manifest.read_bytes())
+        ui = data["extensions"]["com.openai"]["interface"]
+        ui.update(logo="./logo.svg", websiteURL="https://product.example.invalid")
+        self.write_json(self.manifest, data)
+        (self.folder / "logo.svg").write_text('<svg viewBox="0 0 64 64"/>', encoding="utf-8")
+        self.cli("check")
+        self.assertIn("example URL", self.cli("check", "--public", fail=True))
+
+    def test_reject_sample_oauth_client_before_registration(self):
+        self.cli("new", "remote", "--from", "report")
+        mcp = self.root / "plugins/remote/mcp.json"
+        self.write_json(
+            mcp,
+            {
+                "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+                "mcpServers": {
+                    "test": {
+                        "type": "streamable-http",
+                        "url": "https://example.invalid/mcp",
+                        "extensions": {
+                            "com.openai": {
+                                "auth": {
+                                    "type": "oauth",
+                                    "client": {"mode": "provided", "clientId": "replace-me"},
+                                }
+                            }
+                        },
+                    }
+                },
+            },
+        )
+        self.cli("check", "remote")
+        before = self.catalog.read_bytes()
+        self.assertIn("sample OAuth client ID", self.cli("register", "remote", fail=True))
+        self.assertEqual(self.catalog.read_bytes(), before)

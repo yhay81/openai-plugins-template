@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "scripted-skill",
+  "version": "0.1.0",
+  "description": "Validate an issue export and count items by status and priority with a local Python script.",
+  "author": {
+    "name": "Example Team"
+  },
+  "license": "MIT",
+  "keywords": ["issues", "csv", "reporting"],
+  "extensions": {
+    "com.openai": {
+      "requires_local_executor": true,
+      "interface": {
+        "displayName": "Issue Summary",
+        "shortDescription": "Count issues from a CSV",
+        "longDescription": "Check a CSV of issue IDs, statuses and priorities, then get a Markdown table with counts and totals. Requires a host with access to the file and Python 3.11 or later. The script reads one file and makes no network requests.",
+        "developerName": "Example Team",
+        "category": "Productivity",
+        "capabilities": ["Read"],
+        "defaultPrompt": [
+          "Use the bundled sample CSV to show me the issue summary.",
+          "Summarize the attached issue export and highlight high-priority blockers."
+        ],
+        "brandColor": "#9A3412",
+        "composerIcon": "./assets/icon.svg",
+        "logo": "./assets/logo.svg"
+      }
+    }
+  }
+}

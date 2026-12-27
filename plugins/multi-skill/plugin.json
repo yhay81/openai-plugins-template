@@ -1,0 +1,30 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "multi-skill",
+  "version": "0.1.0",
+  "description": "Draft release notes for users and prepare rollout checklists for maintainers.",
+  "author": {
+    "name": "Example Team"
+  },
+  "license": "MIT",
+  "keywords": ["releases", "changelog", "rollout"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Release Desk",
+        "shortDescription": "Plan and describe releases",
+        "longDescription": "Turn a supplied change list into release notes for users or a rollout checklist for the team. Review these drafts before publication or deployment. No repository access is needed.",
+        "developerName": "Example Team",
+        "category": "Productivity",
+        "capabilities": ["Read"],
+        "defaultPrompt": [
+          "Draft release notes for version 2.1. Export now supports CSV. Fixed a crash on empty lists. Search is planned.",
+          "Plan a rollout for the new CSV export. Start with the test group. Pause if any exported rows are missing."
+        ],
+        "brandColor": "#1D4ED8",
+        "composerIcon": "./assets/icon.svg",
+        "logo": "./assets/logo.svg"
+      }
+    }
+  }
+}

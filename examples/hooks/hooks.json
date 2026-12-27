@@ -1,0 +1,18 @@
+{
+  "description": "Add one project brief reminder to new local sessions.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "^startup$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"${PLUGIN_ROOT}/hooks/session_start.py\"",
+            "timeout": 3,
+            "statusMessage": "Loading the project brief reminder"
+          }
+        ]
+      }
+    ]
+  }
+}

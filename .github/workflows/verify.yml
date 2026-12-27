@@ -11,31 +11,40 @@ permissions:
 
 jobs:
   verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.15"]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}
-      - name: カタログとプラグインを検証
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install locked dependencies
+        run: python3 -m pip install --require-hashes -r requirements.txt
+      - name: Check the release catalog and version changes
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          if [ -n "$BASE_SHA" ]; then
+          if [[ -n "$BASE_SHA" && ! "$BASE_SHA" =~ ^0+$ ]]; then
             python3 tools/marketplace.py check --base "$BASE_SHA"
           else
             python3 tools/marketplace.py check
           fi
-      - name: テストを実行
+      - name: Run the test suite
         run: python3 -m unittest discover -s tests -v
-      - name: 配布用 ZIP を生成して検証
+      - name: Build and verify the release archives
         run: |
           python3 tools/marketplace.py build
           cd dist
           sha256sum -c SHA256SUMS
 
-  # GHES は upload-artifact v4 以降に非対応。PR のコードもこのジョブでは扱わない。
+  # Rebuild from a fresh checkout on main. Skip artifact uploads on GitHub Enterprise Server.
   artifacts:
     needs: verify
     if: >-
@@ -48,7 +57,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: 検証済みのコミットから配布ファイルを作成
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+      - name: Install locked dependencies
+        run: python3 -m pip install --require-hashes -r requirements.txt
+      - name: Package the verified commit
         id: package
         shell: bash
         run: |
@@ -61,14 +75,14 @@ jobs:
           else
             echo 'archive=true' >> "$GITHUB_OUTPUT"
           fi
-      - name: 単体 ZIP はそのまま、複数の ZIP はまとめて保存
+      - name: Upload one ZIP directly or bundle multiple ZIPs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: plugins
           path: dist/*.zip
           archive: ${{ steps.package.outputs.archive }}
           if-no-files-found: error
-      - name: チェックサムを保存
+      - name: Upload checksums
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: dist/SHA256SUMS

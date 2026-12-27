@@ -1,12 +1,14 @@
-## 何を誰に配るか
+## Change and audience
 
-対象のプラグイン、変更理由、利用者への影響を書いてください。
+Which plugins change, who uses them, and how will existing installations be affected?
 
-## 確認した結果
+## New access or actions
 
-試したクライアント、架空の入力、期待した結果と実際の結果を書いてください。
+List new hosts, apps, OAuth scopes, scripts, hooks and writes. Explain when each runs and how to disable it. Write “None” if unchanged.
 
-- [ ] 配布一覧と ZIP の中身を確認し、機密情報や不要なファイルがない
-- [ ] 既存プラグインを変更した場合は版を上げた
-- [ ] 追加の接続先、権限、外部への書き込みがある場合は明記した
-- [ ] 更新や廃止で管理者の作業が必要な場合は手順を書いた
+## Verification
+
+- [ ] Checked the catalog, versions, test suite and exact ZIP contents.
+- [ ] Used fictional inputs. Reviewed the patch and artifacts for sensitive data.
+- [ ] Tested normal, missing and ambiguous input. Recorded the client, expected behavior and actual result below.
+- [ ] Documented any admin steps, rollout risks and rollback plan.

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "app-integration",
+  "version": "0.1.0",
+  "description": "Summarize one document through an existing workspace app with read access.",
+  "author": {
+    "name": "Example Team"
+  },
+  "license": "MIT",
+  "keywords": ["documents", "app", "summary"],
+  "extensions": {
+    "com.openai": {
+      "apps": "./.app.json",
+      "interface": {
+        "displayName": "Document Brief",
+        "shortDescription": "Summarize a linked document",
+        "longDescription": "Provide a document link or ID to get key points, open questions and a source reference. Requires an approved document app and permission to read the document.",
+        "developerName": "Example Team",
+        "category": "Productivity",
+        "capabilities": ["Read"],
+        "defaultPrompt": ["Summarize the linked document and cite its source."],
+        "brandColor": "#BE185D",
+        "logo": "./assets/logo.svg",
+        "composerIcon": "./assets/icon.svg"
+      }
+    }
+  }
+}

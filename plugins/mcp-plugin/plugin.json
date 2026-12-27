@@ -1,0 +1,27 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "mcp-plugin",
+  "version": "0.1.0",
+  "description": "Look up a fictional product in a local catalog through a bundled, read-only MCP server.",
+  "author": {
+    "name": "Example Team"
+  },
+  "license": "MIT",
+  "keywords": ["mcp", "stdio", "catalog"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Demo Catalog",
+        "shortDescription": "Look up a sample product",
+        "longDescription": "Enter a demo SKU to get its name and sample stock count. The local server runs with Python 3 and reads only the fictional catalog bundled here. It has no network dependency.",
+        "developerName": "Example Team",
+        "category": "Productivity",
+        "capabilities": ["Read"],
+        "defaultPrompt": ["How many units of DEMO-001 are in the demo catalog?"],
+        "brandColor": "#0369A1",
+        "logo": "./assets/logo.svg",
+        "composerIcon": "./assets/icon.svg"
+      }
+    }
+  }
+}

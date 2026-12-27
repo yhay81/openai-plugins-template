@@ -1,0 +1,8 @@
+interface:
+  display_name: "Draft a project brief"
+  short_description: "Separate decisions from tentative plans"
+  brand_color: "#6D28D9"
+  default_prompt: "Use $project-brief to turn my notes into a short team brief."
+
+policy:
+  allow_implicit_invocation: true

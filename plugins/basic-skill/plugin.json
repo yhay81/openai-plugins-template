@@ -1,0 +1,30 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "basic-skill",
+  "version": "0.1.0",
+  "description": "Rewrite technical text in plain English while preserving the original meaning.",
+  "author": {
+    "name": "Example Team"
+  },
+  "license": "MIT",
+  "keywords": ["writing", "editing", "clarity"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Plain English",
+        "shortDescription": "Make technical text clear",
+        "longDescription": "Turn dense text into clear English for your readers. Keep names, numbers, conditions and exceptions intact. Paste the passage and optionally name your audience.",
+        "developerName": "Example Team",
+        "category": "Productivity",
+        "capabilities": ["Read"],
+        "defaultPrompt": [
+          "Simplify this for new users. Access is contingent upon verification of your email address within 24 hours.",
+          "Rewrite this paragraph in plain English for a new teammate."
+        ],
+        "brandColor": "#0F766E",
+        "composerIcon": "./assets/icon.svg",
+        "logo": "./assets/logo.svg"
+      }
+    }
+  }
+}

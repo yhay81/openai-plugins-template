@@ -1,0 +1,39 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "advanced-plugin",
+  "version": "0.1.0",
+  "description": "Prepare project briefs from notes with optional audience and length preferences.",
+  "author": {
+    "name": "Example Team"
+  },
+  "license": "MIT",
+  "keywords": ["projects", "briefs", "planning"],
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/setup/SKILL.md",
+      "publication": {
+        "translations": {
+          "en-GB": {
+            "subtitle": "Summarise project plans",
+            "description": "Organise your notes into a project brief. Separate agreed decisions from proposals and highlight open questions for the team."
+          }
+        }
+      },
+      "interface": {
+        "displayName": "Project Brief",
+        "shortDescription": "Turn plans into a brief",
+        "longDescription": "Create a project brief from your notes. Choose the audience and length during setup or go straight to a draft. Keep proposals, decisions and unanswered questions separate. Reuse preferences in another chat by pasting the setup summary.",
+        "developerName": "Example Team",
+        "category": "Productivity",
+        "capabilities": ["Read"],
+        "defaultPrompt": [
+          "Set up Project Brief for a sponsor who wants a short summary.",
+          "Draft a brief. The team agreed to pilot a quieter booking page. Launch is proposed for May. No owner has been chosen."
+        ],
+        "brandColor": "#6D28D9",
+        "composerIcon": "./assets/icon.svg",
+        "logo": "./assets/logo.svg"
+      }
+    }
+  }
+}

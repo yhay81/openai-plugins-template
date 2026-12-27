@@ -1,30 +1,16 @@
-# ChatGPT と Codex のチーム用プラグイン
+# ChatGPT & Codex Plugin Template
 
-チームで使う業務手順を、メンバーが選んでインストールできる形にまとめます。最初から動く「会議メモの整理」を使い、外部サービスや API キーなしで試せます。
+Build a plugin, try it locally, and distribute it through a team marketplace or a ZIP. Start with **Meeting Notes**, a working skill that needs no external service, or copy one of six examples into your own plugin.
 
-[実際の入出力例](examples/meeting-notes.md)　·　[プラグインの作り方](docs/authoring.md)　·　[管理者向けの配布手順](docs/distribution.md)
+[Quick start](#quick-start) | [Examples](#choose-a-starting-point) | [Authoring](docs/authoring.md) | [Compatibility](docs/compatibility.md) | [Distribution](docs/distribution.md) | [Public directory](docs/publishing.md)
 
-## どこから始めるか
+## Quick start
 
-| やりたいこと | 最初の操作 |
-| --- | --- |
-| メンバーとして利用する | ChatGPT の **Plugins → ワークスペース名** から選び、新しいチャットで使う |
-| チームの配布場所を作る | GitHub の **Use this template → Create a new repository** でチーム用の Private リポジトリを作る |
-| 新しい業務手順を追加する | [下書きを作り、テストして登録する](docs/authoring.md) |
-| 管理者として配る | [GitHub 同期](docs/distribution.md#github-sync)・[ZIP 登録](docs/distribution.md#zip)・[Codex CLI](docs/distribution.md#cli) から選ぶ |
+Choose **Use this template → Create a new repository** on GitHub. Clone your copy, open its root and review the [release catalog](.agents/plugins/marketplace.json). For a private workspace, check your organization's repository and sharing rules before importing anything.
 
-## サンプルを試す
+### 1. Try the included plugin
 
-リポジトリを取得し、ルートで実行します。検査と ZIP 生成には Python 3.11 以上を使います。追加パッケージは不要です。
-
-```sh
-python3 tools/marketplace.py check
-python3 tools/marketplace.py build
-```
-
-**ChatGPT** では、ZIP のアップロードが許可されていれば、Web の **Plugins → Add ZIP file** から `dist/meeting-notes-0.1.0.zip` を選んで試せます。チームへの配布は[管理者向け手順](docs/distribution.md)を参照してください。
-
-**Codex CLI** では、ローカルのカタログから導入できます。次の操作は端末の設定にこのカタログとプラグインを追加します。
+**Codex CLI** can install the example directly from this checkout. These commands change your local Codex settings. Use a unique [marketplace ID](docs/authoring.md#name-your-marketplace) if you already have a catalog named `team-plugins`.
 
 ```sh
 codex plugin marketplace add .
@@ -32,35 +18,63 @@ codex plugin add meeting-notes@team-plugins
 codex plugin list -m team-plugins --json
 ```
 
-新しいチャットで「会議メモの整理」を選んで、次の例を送ります。
+**ChatGPT** users can [build a ZIP](#2-set-up-the-development-tools), then select **Plugins → Add ZIP file** on the web if workspace settings permit. Choose `dist/meeting-notes-0.2.0.zip`.
 
-> 会議メモを整理してください。説明会は月曜に開催することで決定。広報チームが金曜までに案内文を作成する。会場の予約も進めることになった。オンライン配信を併用するかは来週の会議で再検討。
+Start a new chat, select **Meeting Notes** and try this prompt.
 
-開催日が決定事項に、案内文と会場予約が作業一覧に、オンライン配信が未決事項に入ることを確認します。[出力例と追加のテスト](examples/meeting-notes.md)
+> Summarize these notes. We agreed to hold the demo on Monday. Design will send the slides by Friday. Book a room. The venue is undecided.
 
-試用後に削除する場合は `codex plugin remove meeting-notes@team-plugins`、続けて `codex plugin marketplace remove team-plugins` を実行します。
+Look for the Monday decision, two tasks and an open question about the venue. The room booking should have no invented owner or date. [See a complete answer and edge cases](examples/meeting-notes.md).
 
-## チーム用に仕立てる
+### 2. Set up the development tools
 
-1. 作成したリポジトリで、カタログの名前を決めます。名前はインストール時の ID に使うため、配布後は固定します。
-   ```sh
-   python3 tools/marketplace.py init design-team --display-name "Design Team"
-   ```
-2. [最初のプラグインを作成](docs/authoring.md)します。`new` で下書きを作り、`register` したものだけが[配布一覧](.agents/plugins/marketplace.json)と ZIP 生成の対象になります。
-3. サンプルを配らない場合は、別のプラグインを登録後、`python3 tools/marketplace.py unregister meeting-notes` を実行します。ファイルは残ります。
-4. [配布するブランチのレビュー設定](docs/distribution.md#review)を済ませ、対象リポジトリと利用者の範囲を管理者が確認します。GitHub 同期は登録済みの新規項目も自動で取り込みます。
+Use **Python 3.11+** and Git. The examples do not depend on the validator's Python environment. On Windows, use `py -3` instead of `python3` to create the environment, run `.venv\Scripts\Activate.ps1` in PowerShell, then use `python` for the remaining commands.
 
-> [!IMPORTANT]
-> GitHub の閲覧権限と ChatGPT での利用範囲は別です。プラグインには、配布先で共有できる内容だけを含めてください。認証情報、顧客資料、個人メモは置かないでください。
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install --require-hashes -r requirements.txt
+python3 tools/marketplace.py check
+python3 tools/marketplace.py build
+```
 
-## ファイルの役割
+The build creates one ZIP per registered plugin and `dist/SHA256SUMS`. Validation uses [bundled schemas](tools/schemas/README.md) offline. Only **Meeting Notes** is registered in a fresh checkout.
 
-| 場所 | 内容 |
-| --- | --- |
-| [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json) | 配布するプラグインの一覧と参照先 |
-| [`plugins/meeting-notes/plugin.json`](plugins/meeting-notes/plugin.json) | Agent Plugins 1.0 形式の名前、版、作者と表示設定 |
-| [`skills/action-items/SKILL.md`](plugins/meeting-notes/skills/action-items/SKILL.md) | モデルがスキルを使う条件と実行手順 |
-| [`tools/marketplace.py`](tools/marketplace.py) | 下書き、登録、検査、ZIP と SHA256SUMS の生成 |
-| [`.github/workflows/verify.yml`](.github/workflows/verify.yml) | PR の版チェック、テスト、main の配布ファイル生成 |
+### 3. Make your first plugin
 
-このテンプレートの対象は、同じリポジトリに本体を置き、スキルを1つ以上含むプラグインです。[OpenAI のパッケージ仕様](https://developers.openai.com/plugins/build/plugins)・[クライアントごとの対応状況](https://learn.chatgpt.com/docs/plugins)
+```sh
+python3 tools/marketplace.py list
+python3 tools/marketplace.py new team-editor --from basic-skill --display-name "Team Editor"
+python3 tools/marketplace.py check team-editor
+```
+
+Edit the copy in `plugins/team-editor/`. The original stays intact. Review the publisher, instructions, assets and inherited permissions. Follow [Authoring](docs/authoring.md) to start from scratch, test your changes and register a finished package.
+
+## Choose a starting point
+
+| Example | What you can reuse | Runtime |
+| --- | --- | --- |
+| [Meeting Notes](plugins/meeting-notes) | Decisions, owners, missing inputs and corrections | Instructions only |
+| [Plain English](plugins/basic-skill) | A short skill with a precise trigger and output | Instructions only |
+| [Release Desk](plugins/multi-skill) | Two skills for release notes and rollout plans | Instructions only |
+| [Issue Summary](plugins/scripted-skill) | A CSV validator, fixture, reference guide and repeatable counts | Local Python |
+| [Demo Catalog](plugins/mcp-plugin) | A working, read-only MCP tool with synthetic inventory | Local Python over stdio |
+| [Document Brief](plugins/app-integration) | A reference to an approved workspace app | Requires your app ID |
+| [Project Brief](plugins/advanced-plugin) | Onboarding, reusable references, a template and localized listing metadata | Packaged files |
+
+[Run the example checks](examples/README.md) | [Connect a service with OAuth](examples/authentication/README.md#remote-oauth) | [Try an optional desktop hook](examples/hooks/README.md) | [Design an onboarding flow](examples/onboarding/README.md)
+
+## Release workflow
+
+1. **Develop** in a local folder. Use `check NAME` for one plugin or `check --all` for every folder, including drafts.
+2. **Register** only the plugins you intend to share. A workspace sync can import new catalog entries automatically.
+3. **Verify** with the [test suite](CONTRIBUTING.md#verify-a-change) and [version checks](docs/authoring.md#update-or-remove-a-plugin). Inspect each ZIP before sharing it.
+4. **Distribute** through [GitHub sync, ZIP or Codex CLI](docs/distribution.md). Use [public submission](docs/publishing.md) for the shared ChatGPT and Codex directory.
+
+The [CI workflow](.github/workflows/verify.yml) tests Python 3.11 and 3.15, checks version changes and builds reproducible archives. Successful runs on `main` can upload artifacts. Workspace administration and public submission remain separate steps.
+
+## Scope and license
+
+This independent community template uses the [OpenAI portable package layout](https://developers.openai.com/plugins/build/plugins#plugin-structure) and same-repository marketplace entries. Client support varies by [surface and distribution channel](docs/compatibility.md).
+
+[MIT license](LICENSE) for the template and sample plugins. The [vendored schemas](tools/schemas/README.md) use Apache 2.0. See [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md).
